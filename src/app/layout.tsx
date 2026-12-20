@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Footer from "@/components/shared/Footer";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -36,6 +37,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-white font-sans text-slate-950">
         {children}
       </body>
+      <Footer/>
     </html>
   );
 }
