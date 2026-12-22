@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Footer from "@/components/shared/Footer";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -35,9 +37,10 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <body className="flex min-h-full flex-col bg-white font-sans text-slate-950">
-        {children}
+        <main className="flex-1">{children}</main>
+        <Footer />
+        <ToastContainer position="top-right" autoClose={3000} />
       </body>
-      <Footer/>
     </html>
   );
 }

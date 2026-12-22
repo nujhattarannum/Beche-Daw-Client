@@ -31,12 +31,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import type { SessionUser } from "@/lib/types";
-
-interface NavbarProps {
-  user?: SessionUser | null;
-  onLogout?: () => void;
-}
+import { useSession, signOut } from "@/lib/auth-client";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -46,10 +41,20 @@ const navLinks = [
   { label: "Contact", href: "/contact" },
 ];
 
-export default function Navbar({ user = null, onLogout }: NavbarProps) {
+export default function Navbar() {
   const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+
+  const user = session?.user as
+    | {
+        name: string;
+        email: string;
+        image?: string | null;
+        role?: "admin" | "seller" | "user";
+      }
+    | undefined;
 
   const dashboardHref =
     user?.role === "admin"
@@ -57,6 +62,13 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
       : user?.role === "seller"
         ? "/dashboard/seller"
         : "/dashboard/user";
+
+  const handleLogout = async () => {
+    await signOut();
+    setOpen(false);
+    router.push("/login");
+    router.refresh();
+  };
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +113,9 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
         </form>
 
         <div className="hidden items-center gap-2 md:flex">
-          {!user ? (
+          {isPending ? (
+            <div className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />
+          ) : !user ? (
             <>
               <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>
                 Login
@@ -120,7 +134,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                 render={
                   <Button variant="outline" className="gap-2 rounded-full pl-1.5 pr-3">
                     <Avatar className="h-7 w-7">
-                      <AvatarImage src={user.profileImage} alt={user.name} />
+                      <AvatarImage src={user.image || undefined} alt={user.name} />
                       <AvatarFallback className="bg-teal-700 text-xs text-white">
                         {user.name.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
@@ -167,7 +181,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={onLogout}
+                  onClick={handleLogout}
                   className="text-red-600 focus:text-red-600"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
@@ -242,13 +256,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                   >
                     Dashboard
                   </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => {
-                      setOpen(false);
-                      onLogout?.();
-                    }}
-                  >
+                  <Button variant="destructive" onClick={handleLogout}>
                     Logout
                   </Button>
                 </>
