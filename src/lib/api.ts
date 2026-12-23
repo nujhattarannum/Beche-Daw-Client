@@ -1,4 +1,6 @@
 // lib/api.ts
+import { getJwtToken } from "./auth-client";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export async function apiFetch<T>(
@@ -6,14 +8,17 @@ export async function apiFetch<T>(
   options: RequestInit & { token?: string } = {}
 ): Promise<T> {
   const { token, headers, ...rest } = options;
+  const resolvedToken = token ?? (await getJwtToken());
+
   const res = await fetch(`${API_URL}${path}`, {
     ...rest,
+    credentials: rest.credentials ?? "include",
     headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(rest.body ? { "Content-Type": "application/json" } : {}),
+      ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
       ...headers,
     },
-    cache: "no-store",
+    cache: rest.cache ?? "no-store",
   });
 
   if (!res.ok) {

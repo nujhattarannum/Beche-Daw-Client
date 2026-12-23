@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Footer from "@/components/shared/Footer";
+import BechedawAssistantWidget from "@/components/shared/BechedawAssistantWidget";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-white font-sans text-slate-950">
         <main className="flex-1">{children}</main>
         <Footer />
+        <BechedawAssistantWidget />
         <ToastContainer position="top-right" autoClose={3000} />
       </body>
     </html>
