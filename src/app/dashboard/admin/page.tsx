@@ -1,148 +1,195 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
   Users,
   ShieldCheck,
   Package,
   ShoppingBag,
-  Clock,
-  ArrowRight,
+  Wallet,
+  TrendingUp,
 } from "lucide-react";
-import DashboardShell from "@/components/dashboard/DashboardShell";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { toast } from "react-toastify";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 
-interface AdminStats {
-  totalUsers: number;
-  pendingSellers: number;
-  pendingListings: number;
-  totalOrders: number;
+interface MonthlyTrend {
+  month: string; // e.g. "2026-12"
+  listings: number;
+  orders: number;
 }
 
-export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<AdminStats>({
-    totalUsers: 0,
-    pendingSellers: 0,
-    pendingListings: 0,
-    totalOrders: 0,
-  });
+interface AdminOverviewData {
+  totalUsers: number;
+  sellers: { pending: number; approved: number; total: number };
+  listings: { active: number; pending: number; sold: number; total: number };
+  totalOrders: number;
+  totalRevenue: number;
+  monthlyTrends: MonthlyTrend[];
+}
+
+export default function AdminOverviewPage() {
+  const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadAdminOverview() {
+    let active = true;
+    async function load() {
       try {
-        const res = await apiFetch<{ stats?: Partial<AdminStats> }>(
-          "/api/dashboard/admin/overview",
+        const res = await apiFetch<AdminOverviewData>(
+          "/api/admin/overview",
           { credentials: "include" }
         );
-        if (cancelled) return;
-        setStats({
-          totalUsers: res.stats?.totalUsers ?? 0,
-          pendingSellers: res.stats?.pendingSellers ?? 0,
-          pendingListings: res.stats?.pendingListings ?? 0,
-          totalOrders: res.stats?.totalOrders ?? 0,
-        });
-      } catch {
-        // Keep default zeroes until backend aggregation route is connected
+        if (active) setData(res);
+      } catch (err) {
+        if (active) {
+          toast.error(
+            err instanceof Error ? err.message : "Failed to load admin overview."
+          );
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (active) setLoading(false);
       }
     }
-
-    loadAdminOverview();
+    load();
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, []);
 
   const cards = [
-    { label: "Total Users", value: stats.totalUsers, icon: Users },
-    { label: "Pending Sellers", value: stats.pendingSellers, icon: Clock },
-    { label: "Pending Listings", value: stats.pendingListings, icon: Package },
-    { label: "Total Orders", value: stats.totalOrders, icon: ShoppingBag },
-  ];
-
-  const actions = [
     {
-      title: "Review Seller Applications",
-      desc: "Approve or reject pending seller accounts.",
-      href: "/dashboard/admin/sellers",
+      label: "Total Users",
+      value: data?.totalUsers ?? 0,
+      sub: "Registered buyer accounts",
+      icon: Users,
+    },
+    {
+      label: "Total Sellers",
+      value: data?.sellers?.total ?? 0,
+      sub: `${data?.sellers?.approved ?? 0} approved • ${data?.sellers?.pending ?? 0} pending`,
       icon: ShieldCheck,
     },
     {
-      title: "Moderate Listings",
-      desc: "Approve new pre-owned items before they go live.",
-      href: "/dashboard/admin/listings",
+      label: "Total Listings",
+      value: data?.listings?.total ?? 0,
+      sub: `${data?.listings?.active ?? 0} active • ${data?.listings?.pending ?? 0} pending • ${data?.listings?.sold ?? 0} sold`,
       icon: Package,
+    },
+    {
+      label: "Total Orders",
+      value: data?.totalOrders ?? 0,
+      sub: "Across the marketplace",
+      icon: ShoppingBag,
+    },
+    {
+      label: "Total Revenue",
+      value: `৳${(data?.totalRevenue ?? 0).toLocaleString("en-BD")}`,
+      sub: "Confirmed platform volume",
+      icon: Wallet,
     },
   ];
 
+  const trends = data?.monthlyTrends || [];
+  const maxTrendValue = Math.max(
+    1,
+    ...trends.flatMap((t) => [t.listings, t.orders])
+  );
+
   return (
-    <DashboardShell role="admin">
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-950">
-            Admin Overview
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Monitor marketplace health, seller approvals, and listing moderation.
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map(({ label, value, icon: Icon }) => (
-            <Card key={label} className="border-slate-200 bg-white">
-              <CardContent className="flex items-center justify-between p-6">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">{label}</p>
-                  {loading ? (
-                    <Skeleton className="mt-2 h-8 w-16" />
-                  ) : (
-                    <p className="mt-1 text-3xl font-extrabold text-slate-950">
-                      {value}
-                    </p>
-                  )}
-                </div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-                  <Icon className="h-5 w-5" />
-                </span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {actions.map(({ title, desc, href, icon: Icon }) => (
-            <Card key={href} className="border-slate-200 bg-white">
-              <CardContent className="flex items-center justify-between gap-4 p-6">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h3 className="font-bold text-slate-950">{title}</h3>
-                    <p className="text-sm text-slate-600">{desc}</p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={<Link href={href} />}
-                >
-                  Open
-                  <ArrowRight className="ml-1.5 h-4 w-4" />
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-950">
+          Admin Overview
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Platform-wide metrics aggregated from MongoDB.
+        </p>
       </div>
-    </DashboardShell>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {cards.map(({ label, value, sub, icon: Icon }) => (
+          <Card key={label} className="border-slate-200 bg-white">
+            <CardContent className="flex items-start justify-between gap-2 p-5">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-slate-500">{label}</p>
+                {loading ? (
+                  <Skeleton className="mt-2 h-7 w-16" />
+                ) : (
+                  <p className="mt-1 text-xl font-extrabold text-slate-950">
+                    {value}
+                  </p>
+                )}
+                <p className="mt-1 text-[11px] text-slate-500">{sub}</p>
+              </div>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700">
+                <Icon className="h-4 w-4" />
+              </span>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="border-slate-200 bg-white">
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-teal-700" />
+            <CardTitle className="text-base font-semibold text-slate-950">
+              Monthly Listing &amp; Order Trends
+            </CardTitle>
+          </div>
+          <div className="flex items-center gap-4 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-teal-600" /> Listings
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-slate-800" /> Orders
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <Skeleton className="h-48 w-full" />
+          ) : trends.length === 0 ? (
+            <p className="py-12 text-center text-sm text-slate-500">
+              No monthly trend data yet.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-6">
+              {trends.map((t) => (
+                <div
+                  key={t.month}
+                  className="flex flex-col items-center rounded-lg border border-slate-100 bg-slate-50/70 p-3"
+                >
+                  <div className="flex h-28 items-end gap-2">
+                    <div
+                      title={`Listings: ${t.listings}`}
+                      style={{
+                        height: `${Math.max(6, (t.listings / maxTrendValue) * 100)}%`,
+                      }}
+                      className="w-5 rounded-t bg-teal-600 transition-all"
+                    />
+                    <div
+                      title={`Orders: ${t.orders}`}
+                      style={{
+                        height: `${Math.max(6, (t.orders / maxTrendValue) * 100)}%`,
+                      }}
+                      className="w-5 rounded-t bg-slate-800 transition-all"
+                    />
+                  </div>
+                  <p className="mt-2 text-xs font-medium text-slate-700">
+                    {t.month}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    {t.listings}L / {t.orders}O
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }

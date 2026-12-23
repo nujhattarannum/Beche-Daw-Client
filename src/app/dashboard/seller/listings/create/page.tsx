@@ -56,7 +56,7 @@ export default function CreateListingPage() {
   };
 
   return (
-    <DashboardShell role="seller">
+   
       <div className="mx-auto max-w-2xl space-y-6">
         <Button
           variant="ghost"
@@ -206,6 +206,6 @@ export default function CreateListingPage() {
           </CardContent>
         </Card>
       </div>
-    </DashboardShell>
+
   );
 }

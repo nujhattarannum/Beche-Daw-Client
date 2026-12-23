@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -18,10 +18,19 @@ import {
   CreditCard,
   Menu,
   ArrowLeft,
+  LogOut,
 } from "lucide-react";
+import { toast } from "react-toastify";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { signOut, useSession } from "@/lib/auth-client";
 import type { SessionUser, UserRole } from "@/lib/types";
 
 interface NavItem {
@@ -93,7 +102,7 @@ function SidebarLinks({
 
 export default function DashboardShell({
   role,
-  user,
+  user: propUser,
   children,
 }: {
   role: UserRole;
@@ -101,7 +110,42 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { data: session, isPending } = useSession();
+
+  const sessionUser = session?.user as
+    | { name?: string; email?: string; image?: string | null; role?: UserRole }
+    | undefined;
+
+  const activeUser = sessionUser ?? propUser ?? null;
+  const displayName = activeUser?.name || activeUser?.email || "Account";
+  const avatarSrc =
+    (activeUser as { image?: string | null })?.image ||
+    (activeUser as { profileImage?: string })?.profileImage ||
+    undefined;
+
+  const initials = (activeUser?.name || activeUser?.email || role)
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      setOpen(false);
+      toast.success("Logged out successfully.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Failed to log out. Please try again.");
+    }
+  };
+
+  const profileHref =
+    role === "admin" ? "/dashboard/admin" : `/dashboard/${role}/profile`;
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -123,7 +167,16 @@ export default function DashboardShell({
           <SidebarLinks role={role} pathname={pathname} />
         </div>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="space-y-2 border-t border-slate-200 p-4">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleLogout}
+            className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
+          >
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </Button>
           <Button
             variant="outline"
             className="w-full justify-start"
@@ -149,11 +202,38 @@ export default function DashboardShell({
                   </Button>
                 }
               />
-              <SheetContent side="left" className="w-64 p-4">
+              <SheetContent side="left" className="flex w-64 flex-col p-4">
                 <SheetHeader className="mb-4">
                   <SheetTitle className="text-left capitalize">{role} Menu</SheetTitle>
                 </SheetHeader>
-                <SidebarLinks role={role} pathname={pathname} onNavigate={() => setOpen(false)} />
+                <div className="flex-1 overflow-y-auto">
+                  <SidebarLinks
+                    role={role}
+                    pathname={pathname}
+                    onNavigate={() => setOpen(false)}
+                  />
+                </div>
+                <div className="mt-4 space-y-2 border-t border-slate-200 pt-4">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleLogout}
+                    className="w-full justify-start text-red-600 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    Logout
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start"
+                    nativeButton={false}
+                    onClick={() => setOpen(false)}
+                    render={<Link href="/" />}
+                  >
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Marketplace
+                  </Button>
+                </div>
               </SheetContent>
             </Sheet>
             <h1 className="text-sm font-semibold capitalize text-slate-950 sm:text-base">
@@ -161,17 +241,29 @@ export default function DashboardShell({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden text-sm font-medium text-slate-700 sm:inline">
-              {user?.name || "Account"}
-            </span>
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={user?.profileImage} alt={user?.name || "User"} />
-              <AvatarFallback className="bg-teal-700 text-xs text-white">
-                {(user?.name || role).slice(0, 2).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-          </div>
+          <Link
+            href={profileHref}
+            className="flex items-center gap-2.5 rounded-full py-1 pl-2 pr-1 transition-colors hover:bg-slate-50"
+          >
+            {isPending && !propUser ? (
+              <span className="h-8 w-28 animate-pulse rounded-full bg-slate-100" />
+            ) : (
+              <>
+                <div className="hidden text-right leading-tight sm:block">
+                  <p className="text-sm font-medium text-slate-900">{displayName}</p>
+                  {activeUser?.email && (
+                    <p className="text-[11px] text-slate-500">{activeUser.email}</p>
+                  )}
+                </div>
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={avatarSrc} alt={displayName} />
+                  <AvatarFallback className="bg-teal-700 text-xs font-semibold text-white">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+              </>
+            )}
+          </Link>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
