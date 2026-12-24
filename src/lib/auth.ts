@@ -21,7 +21,7 @@ export const auth = betterAuth({
       },
       sellerStatus: {
         type: "string",
-        defaultValue: "approved",
+        defaultValue: "pending",
       },
     },
   },

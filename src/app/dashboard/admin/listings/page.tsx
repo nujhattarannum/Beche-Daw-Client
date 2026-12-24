@@ -27,23 +27,7 @@ export default function AdminListingsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"newest" | "price_asc" | "price_desc">("newest");
 
-const loadListings = async () => {
-  try {
-    const res = await apiFetch<{ listings?: AdminListing[] }>(
-      "/api/admin/listings",
-      { credentials: "include" }
-    );
 
-    setListings(res.listings || []);
-  } catch (err) {
-    toast.error(
-      err instanceof Error ? err.message : "Failed to load listings."
-    );
-    setListings([]);
-  } finally {
-    setLoading(false);
-  }
-};
 
 useEffect(() => {
   let ignore = false;

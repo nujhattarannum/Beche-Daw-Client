@@ -55,7 +55,7 @@ function RegisterForm() {
         password: form.password,
         image: form.profileImage.trim() || undefined,
         role: form.role,
-        sellerStatus: form.role === "seller" ? "pending" : "approved",
+        sellerStatus: form.role === "seller" ? "pending" : undefined,
       } as Parameters<typeof signUp.email>[0] & {
         role: "user" | "seller";
         sellerStatus: "pending" | "approved";

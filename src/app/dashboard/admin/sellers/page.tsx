@@ -64,10 +64,46 @@ export default function AdminSellersPage() {
       setLoading(false);
     }
   }, []);
+useEffect(() => {
+  let ignore = false;
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const fetchSellers = async () => {
+    try {
+      const [sRes, aRes] = await Promise.all([
+        apiFetch<{ sellers?: SellerAccount[] }>("/api/admin/sellers", {
+          credentials: "include",
+        }),
+        apiFetch<{ applications?: SellerApplication[] }>(
+          "/api/admin/seller-applications",
+          { credentials: "include" }
+        ).catch(() => ({ applications: [] })),
+      ]);
+
+      if (!ignore) {
+        setSellers(sRes.sellers || []);
+        setApplications(aRes.applications || []);
+      }
+    } catch (err) {
+      if (!ignore) {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to load sellers."
+        );
+        setSellers([]);
+        setApplications([]);
+      }
+    } finally {
+      if (!ignore) {
+        setLoading(false);
+      }
+    }
+  };
+
+  fetchSellers();
+
+  return () => {
+    ignore = true;
+  };
+}, []);
 
   const handleSellerStatus = async (
     sellerId: string,
