@@ -25,11 +25,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import type { Listing } from "@/lib/types";
 
-interface SellerListing extends Listing {
-  status?: "pending" | "approved" | "rejected" | "sold";
-  views?: number;
-  createdAt?: string;
-}
+type SellerListing = Listing;
 
 const statusStyles: Record<string, string> = {
   approved: "bg-teal-50 text-teal-800 border-teal-200",
