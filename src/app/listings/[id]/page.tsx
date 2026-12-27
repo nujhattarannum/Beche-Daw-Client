@@ -43,8 +43,7 @@ export default function ListingDetailsPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const categoryLabel =
-    typeof listing?.category === "object" ? listing.category?.name : listing?.category;
+const categoryLabel = listing?.categoryId || "General";
 
   return (
     <div className="flex min-h-screen flex-col bg-white">

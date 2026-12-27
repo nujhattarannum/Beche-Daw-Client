@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bechedaw.com — Client (Frontend)
 
-## Getting Started
+Community buy-and-sell marketplace for pre-owned goods built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, and **BetterAuth**.
 
-First, run the development server:
+## Purpose
+Provides a responsive marketplace and role-based dashboards (**User**, **Seller**, **Admin**) where community members can browse moderated listings, search/filter by MongoDB query parameters, pay via Stripe, track orders, leave reviews on delivered orders, and use **Bechedaw Assistant** for grounded product discovery.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Live URL
+- Production Client: `https://your-client-domain.vercel.app`
+- Backend API: `https://your-api-domain.example.com`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
+- Public marketplace: Home (Hero, Featured Listings, How It Works, Popular Categories, Why Choose Bechedaw.com, Testimonials), Browse Listings, Listing Details, Category pages, About Us, Contact, 404, and Unauthorized Access pages.
+- Authentication & RBAC: BetterAuth session handling, route guarding via `proxy.ts` + layout/role checks, and post-login redirect preservation (`next`).
+- Role Dashboards:
+  - **User (`/dashboard/user`):** Overview stats, orders & receipt view, mark delivered, eligible/submitted reviews, Become a Seller application, profile management.
+  - **Seller (`/dashboard/seller`):** Pending-status gate for unapproved sellers; approved seller overview, listings CRUD, sales fulfillment (shipped/delivered), purchases, profile management.
+  - **Admin (`/dashboard/admin`):** Aggregation analytics, user/seller/listing/category/order/transaction/review management.
+- **Bechedaw Assistant:** Conversational AI chat routed through the backend with loading states and error handling.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Test Credentials (Replace Before Final Submission)
+| Role | Email | Password | Notes |
+| --- | --- | --- | --- |
+| Admin | `admin@bechedaw.com` | `ChangeMe123!` | Full platform moderation & analytics |
+| Seller | `seller@bechedaw.com` | `ChangeMe123!` | `role: "seller"`, `sellerStatus: "approved"` |
+| User (Buyer) | `buyer@bechedaw.com` | `ChangeMe123!` | `role: "user"` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment Variables (`.env.local`)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+BETTER_AUTH_SECRET=replace-with-strong-secret

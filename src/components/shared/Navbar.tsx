@@ -142,7 +142,11 @@ export default function Navbar() {
             <div className="h-9 w-24 animate-pulse rounded-full bg-slate-100" />
           ) : !user ? (
             <>
-              <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>
+              <Button
+                variant="ghost"
+                nativeButton={false}
+                render={<Link href="/login" />}
+              >
                 Login
               </Button>
               <Button
@@ -157,49 +161,83 @@ export default function Navbar() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline" className="gap-2 rounded-full pl-1.5 pr-3">
+                  <Button
+                    variant="outline"
+                    className="gap-2 rounded-full border-teal-200 bg-white pl-1.5 pr-3 text-slate-900 hover:border-teal-500 hover:bg-teal-50"
+                  >
                     <Avatar className="h-7 w-7">
-                      <AvatarImage src={user.image || undefined} alt={user.name} />
+                      <AvatarImage
+                        src={user.image || undefined}
+                        alt={user.name}
+                      />
                       <AvatarFallback className="bg-teal-700 text-xs text-white">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="max-w-[110px] truncate text-sm">{user.name}</span>
+                    <span className="max-w-[110px] truncate text-sm">
+                      {user.name}
+                    </span>
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end" className="w-56">
+
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="z-[100] w-64 rounded-xl border border-teal-200 bg-white p-2 text-slate-900 opacity-100 shadow-xl"
+              >
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="flex flex-col">
-                    <span className="truncate font-semibold">{user.name}</span>
-                    <span className="truncate text-xs font-normal text-slate-500">
+                  <DropdownMenuLabel className="flex flex-col gap-1 rounded-lg bg-teal-50 px-3 py-3">
+                    <span className="truncate font-semibold text-teal-900">
+                      {user.name}
+                    </span>
+                    <span className="truncate text-xs font-normal text-slate-600">
                       {user.email}
                     </span>
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href={dashboardHref} />}>
-                  <LayoutDashboard className="mr-2 h-4 w-4" />
+
+                <DropdownMenuSeparator className="my-2 bg-teal-100" />
+
+                <DropdownMenuItem
+                  render={<Link href={dashboardHref} />}
+                  className="cursor-pointer rounded-lg px-3 py-2 text-slate-700 focus:bg-teal-50 focus:text-teal-800"
+                >
+                  <LayoutDashboard className="mr-2 h-4 w-4 text-teal-700" />
                   Dashboard
                 </DropdownMenuItem>
+
                 {user.role === "seller" && (
-                  <DropdownMenuItem render={<Link href="/dashboard/seller/listings" />}>
-                    <Package className="mr-2 h-4 w-4" />
+                  <DropdownMenuItem
+                    render={<Link href="/dashboard/seller/listings" />}
+                    className="cursor-pointer rounded-lg px-3 py-2 text-slate-700 focus:bg-teal-50 focus:text-teal-800"
+                  >
+                    <Package className="mr-2 h-4 w-4 text-teal-700" />
                     My Listings
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem render={<Link href={ordersHref} />}>
-                  <ShoppingBag className="mr-2 h-4 w-4" />
+
+                <DropdownMenuItem
+                  render={<Link href={ordersHref} />}
+                  className="cursor-pointer rounded-lg px-3 py-2 text-slate-700 focus:bg-teal-50 focus:text-teal-800"
+                >
+                  <ShoppingBag className="mr-2 h-4 w-4 text-teal-700" />
                   My Orders
                 </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href={profileHref} />}>
-                  <Settings className="mr-2 h-4 w-4" />
+
+                <DropdownMenuItem
+                  render={<Link href={profileHref} />}
+                  className="cursor-pointer rounded-lg px-3 py-2 text-slate-700 focus:bg-teal-50 focus:text-teal-800"
+                >
+                  <Settings className="mr-2 h-4 w-4 text-teal-700" />
                   Profile Settings
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+
+                <DropdownMenuSeparator className="my-2 bg-teal-100" />
+
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="text-red-600 focus:text-red-600"
+                  className="cursor-pointer rounded-lg px-3 py-2 text-red-600 focus:bg-red-50 focus:text-red-700"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
                   Logout
@@ -268,7 +306,10 @@ export default function Navbar() {
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 px-2">
                     <Avatar className="h-9 w-9">
-                      <AvatarImage src={user.image || undefined} alt={user.name} />
+                      <AvatarImage
+                        src={user.image || undefined}
+                        alt={user.name}
+                      />
                       <AvatarFallback className="bg-teal-700 text-xs text-white">
                         {initials}
                       </AvatarFallback>
@@ -277,7 +318,9 @@ export default function Navbar() {
                       <p className="truncate text-sm font-semibold text-slate-900">
                         {user.name}
                       </p>
-                      <p className="truncate text-xs text-slate-500">{user.email}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {user.email}
+                      </p>
                     </div>
                   </div>
                   <div className="flex flex-col gap-1">

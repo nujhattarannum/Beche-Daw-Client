@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, PackageSearch, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,67 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 import type { Listing } from "@/lib/types";
 
+interface Category {
+  _id: string;
+  name: string;
+}
+
 export default function FeaturedListings() {
   const [listings, setListings] = useState<Listing[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+
+    async function loadCategories() {
+      try {
+        const res = await apiFetch<{
+          categories?: Category[];
+          data?: Category[];
+        }>("/api/categories", { credentials: "include" });
+        if (!cancelled) {
+          setCategories(res.categories || res.data || []);
+        }
+      } catch {
+        if (!cancelled) setCategories([]);
+      }
+    }
+
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
     apiFetch<{ listings?: Listing[]; data?: Listing[] }>(
       "/api/listings?isFeatured=true&status=approved&limit=8"
     )
-      .then((res) => setListings(res.listings || res.data || []))
-      .catch(() => setListings([]))
-      .finally(() => setLoading(false));
+      .then((res) => {
+        if (!cancelled) setListings(res.listings || res.data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setListings([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const categoryMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of categories) {
+      if (c._id) map.set(c._id, c.name);
+    }
+    return map;
+  }, [categories]);
 
   return (
     <section className="bg-slate-50 py-16">
@@ -49,12 +98,15 @@ export default function FeaturedListings() {
         {loading && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i} className="overflow-hidden border-slate-200">
-                <Skeleton className="h-48 w-full rounded-none" />
-                <CardContent className="space-y-2.5 p-4">
+              <Card
+                key={i}
+                className="overflow-hidden border border-teal-200 bg-white"
+              >
+                <Skeleton className="h-44 w-full rounded-none" />
+                <CardContent className="space-y-2 p-4">
                   <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-full" />
                   <Skeleton className="h-6 w-1/3" />
+                  <Skeleton className="h-3 w-1/2" />
                 </CardContent>
                 <CardFooter className="p-4 pt-0">
                   <Skeleton className="h-9 w-full" />
@@ -86,37 +138,35 @@ export default function FeaturedListings() {
         {!loading && listings.length > 0 && (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {listings.map((item) => {
-              const categoryLabel =
-                typeof item.category === "object" ? item.category?.name : item.category;
+              const rawCatId = item.categoryId || "";
+              const categoryLabel = categoryMap.get(rawCatId) || "General";
 
               return (
                 <Card
                   key={item._id}
-                  className="flex h-full flex-col overflow-hidden border-slate-200 transition-all hover:-translate-y-0.5 hover:border-teal-400"
+                  className="flex h-full flex-col gap-0 overflow-hidden rounded-2xl border border-teal-200 bg-white py-0 shadow-sm transition-all hover:-translate-y-1 hover:border-teal-500 hover:shadow-md"
                 >
-                  <div className="relative h-48 w-full bg-slate-100">
+                  <div className="relative h-44 w-full bg-teal-50">
                     <img
                       src={item.images?.[0] || "/placeholder.png"}
                       alt={item.title}
                       className="h-full w-full object-cover"
                     />
-                    <Badge className="absolute left-3 top-3 bg-slate-950/85 text-white capitalize">
+                    <Badge className="absolute left-3 top-3 border border-teal-600 bg-teal-700 text-white capitalize">
                       {item.condition.replace("-", " ")}
                     </Badge>
                   </div>
+
                   <CardContent className="flex flex-1 flex-col p-4">
                     <div className="flex items-center gap-1 text-xs font-medium text-teal-700">
                       <Tag className="h-3.5 w-3.5" />
-                      <span className="truncate">{categoryLabel || "General"}</span>
+                      <span className="truncate">{categoryLabel}</span>
                     </div>
                     <h3 className="mt-1 line-clamp-1 font-bold text-slate-950">
                       {item.title}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                      {item.description}
-                    </p>
                     <div className="mt-auto pt-3">
-                      <p className="text-lg font-extrabold text-slate-950">
+                      <p className="text-lg font-extrabold text-teal-700">
                         ৳{item.price.toLocaleString("en-BD")}
                       </p>
                       <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
@@ -125,9 +175,10 @@ export default function FeaturedListings() {
                       </p>
                     </div>
                   </CardContent>
-                  <CardFooter className="p-4 pt-0">
+
+                  <CardFooter className="border-t border-teal-100 p-4">
                     <Button
-                      className="w-full bg-slate-950 hover:bg-teal-700"
+                      className="w-full bg-teal-700 text-white hover:bg-teal-800"
                       nativeButton={false}
                       render={<Link href={`/listings/${item._id}`} />}
                     >

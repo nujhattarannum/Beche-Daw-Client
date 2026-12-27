@@ -21,45 +21,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch } from "@/lib/api";
 
 interface Category {
-  _id?: string;
+  _id: string;
   name: string;
-  slug?: string;
   description?: string;
+  image?: string;
+  isActive?: boolean;
   listingCount?: number;
 }
-
-const DEFAULT_CATEGORIES: Category[] = [
-  {
-    name: "Electronics",
-    slug: "electronics",
-    description: "Laptops, monitors, cameras, audio gear, and accessories.",
-  },
-  {
-    name: "Smartphones",
-    slug: "smartphones",
-    description: "Pre-owned Android and iOS phones with verified condition notes.",
-  },
-  {
-    name: "Furniture & Home",
-    slug: "furniture-home",
-    description: "Desks, chairs, lamps, cookware, and apartment essentials.",
-  },
-  {
-    name: "Fashion & Bags",
-    slug: "fashion-bags",
-    description: "Jackets, shoes, backpacks, watches, and everyday wear.",
-  },
-  {
-    name: "Books & Study",
-    slug: "books-study",
-    description: "Engineering textbooks, reference guides, calculators, and notes.",
-  },
-  {
-    name: "Tools & Gear",
-    slug: "tools-gear",
-    description: "Power tools, cycling equipment, instruments, and hobby kits.",
-  },
-];
 
 function getCategoryIcon(name: string) {
   const key = name.toLowerCase();
@@ -73,20 +41,10 @@ function getCategoryIcon(name: string) {
   return Tags;
 }
 
-function toSlug(cat: Category) {
-  return (
-    cat.slug ||
-    cat.name
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "")
-  );
-}
-
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -99,11 +57,12 @@ export default function CategoriesPage() {
           data?: Category[];
         }>("/api/categories", { credentials: "include" });
         const list = res.categories || res.data || [];
-        if (active && list.length > 0) {
-          setCategories(list);
+        if (active) {
+          setCategories(list.filter((c) => Boolean(c._id)));
+          setError(null);
         }
       } catch {
-        // Keep starter categories when the endpoint is unavailable.
+        if (active) setError("Failed to load categories.");
       } finally {
         if (active) setLoading(false);
       }
@@ -157,12 +116,20 @@ export default function CategoriesPage() {
               <Skeleton key={i} className="h-36 w-full rounded-xl" />
             ))}
           </div>
+        ) : error ? (
+          <Card className="mt-8 border-red-200 bg-white">
+            <CardContent className="py-10 text-center text-sm text-red-600">
+              {error}
+            </CardContent>
+          </Card>
         ) : filtered.length === 0 ? (
           <Card className="mt-8 border-slate-200 bg-white">
             <CardContent className="flex flex-col items-center py-14 text-center">
               <Tags className="h-10 w-10 text-slate-400" />
               <p className="mt-3 text-sm font-medium text-slate-700">
-                No categories match &ldquo;{query}&rdquo;.
+                {query.trim()
+                  ? `No categories match "${query}".`
+                  : "No categories found."}
               </p>
             </CardContent>
           </Card>
@@ -170,11 +137,10 @@ export default function CategoriesPage() {
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((cat) => {
               const Icon = getCategoryIcon(cat.name);
-              const slug = toSlug(cat);
               return (
                 <Link
-                  key={cat._id || slug}
-                  href={`/listings?category=${encodeURIComponent(slug)}`}
+                  key={cat._id}
+                  href={`/listings?categoryId=${encodeURIComponent(cat._id)}`}
                   className="group"
                 >
                   <Card className="h-full border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:border-teal-700/40 hover:shadow-md">
@@ -198,7 +164,8 @@ export default function CategoriesPage() {
                     </CardHeader>
                     <CardContent>
                       <p className="text-sm text-slate-600">
-                        {cat.description || "Browse verified pre-owned items in this category."}
+                        {cat.description ||
+                          "Browse verified pre-owned items in this category."}
                       </p>
                     </CardContent>
                   </Card>

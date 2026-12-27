@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Download, Star } from "lucide-react";
 import { toast } from "react-toastify";
@@ -18,13 +18,21 @@ interface OrderDetail {
   sellerEmail?: string;
   amount: number;
   paymentStatus?: string;
-  status: "pending" | "paid" | "shipped" | "delivered" | "cancelled";
+  status:
+    | "pending"
+    | "confirmed"
+    | "paid"
+    | "shipped"
+    | "delivered"
+    | "cancelled";
   createdAt?: string;
   deliveredAt?: string;
 }
 
-export default function OrderDetailsPage() {
+function OrderDetailsContent() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const id = params?.id;
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -52,6 +60,22 @@ export default function OrderDetailsPage() {
     const timer = window.setTimeout(() => void loadOrder(), 0);
     return () => window.clearTimeout(timer);
   }, [loadOrder]);
+
+  useEffect(() => {
+    if (!id) return;
+    const paymentState = searchParams.get("payment");
+    if (!paymentState) return;
+
+    if (paymentState === "success") {
+      toast.success("Payment successful! Your order is confirmed.");
+    } else if (paymentState === "failed") {
+      toast.error("Payment failed or was not completed.");
+    } else if (paymentState === "invalid") {
+      toast.error("This order is invalid or cancelled.");
+    }
+
+    router.replace(`/dashboard/user/orders/${id}`);
+  }, [id, router, searchParams]);
 
   const handleMarkDelivered = async () => {
     if (!id) return;
@@ -90,8 +114,12 @@ export default function OrderDetailsPage() {
     toast.success("Receipt downloaded.");
   };
 
-  const timelineSteps = ["pending", "paid", "shipped", "delivered"];
-  const currentIndex = order ? timelineSteps.indexOf(order.status) : -1;
+  const timelineSteps = ["pending", "confirmed", "shipped", "delivered"];
+  const normalizedStatus =
+    order?.status === "paid" ? "confirmed" : order?.status;
+  const currentIndex = normalizedStatus
+    ? timelineSteps.indexOf(normalizedStatus)
+    : -1;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -124,7 +152,9 @@ export default function OrderDetailsPage() {
             </div>
             <div className="flex gap-2">
               <Badge variant="outline" className="capitalize">
-                Payment: {order.paymentStatus || (order.status === "pending" ? "pending" : "paid")}
+                Payment:{" "}
+                {order.paymentStatus ||
+                  (order.status === "pending" ? "pending" : "paid")}
               </Badge>
               <Badge variant="outline" className="capitalize">
                 {order.status}
@@ -198,7 +228,9 @@ export default function OrderDetailsPage() {
               )}
 
               {(order.paymentStatus === "paid" ||
-                ["paid", "shipped", "delivered"].includes(order.status)) && (
+                ["confirmed", "paid", "shipped", "delivered"].includes(
+                  order.status
+                )) && (
                 <Button variant="outline" onClick={handleDownloadReceipt}>
                   <Download className="mr-1.5 h-4 w-4" />
                   Download Receipt
@@ -209,5 +241,15 @@ export default function OrderDetailsPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function OrderDetailsPage() {
+  return (
+    <Suspense
+      fallback={<Skeleton className="mx-auto h-72 max-w-3xl rounded-xl" />}
+    >
+      <OrderDetailsContent />
+    </Suspense>
   );
 }

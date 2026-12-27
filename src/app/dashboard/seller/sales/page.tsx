@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Receipt, ExternalLink, Truck, CheckCircle2 } from "lucide-react";
+import { Receipt, ExternalLink, Truck } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,11 +17,12 @@ interface SaleOrder {
     _id: string;
     title: string;
   };
+  listingTitle?: string;
   buyerName?: string;
   buyerEmail?: string;
   amount: number;
   paymentStatus?: "pending" | "paid" | "failed" | "refunded";
-  status: "pending" | "paid" | "shipped" | "delivered" | "cancelled";
+  status: "pending" | "confirmed" | "paid" | "shipped" | "delivered" | "cancelled";
   createdAt?: string;
 }
 
@@ -33,6 +34,7 @@ const paymentStyles: Record<string, string> = {
 };
 
 const orderStyles: Record<string, string> = {
+  confirmed: "bg-teal-50 text-teal-800 border-teal-200",
   paid: "bg-teal-50 text-teal-800 border-teal-200",
   shipped: "bg-blue-50 text-blue-800 border-blue-200",
   delivered: "bg-emerald-50 text-emerald-800 border-emerald-200",
@@ -78,25 +80,22 @@ export default function SellerSalesPage() {
     };
   }, []);
 
-  const handleStatusChange = async (
-    orderId: string,
-    status: "shipped" | "delivered"
-  ) => {
+  const handleMarkShipped = async (orderId: string) => {
     setUpdatingId(orderId);
     try {
       await apiFetch(`/api/orders/${orderId}/status`, {
         method: "PATCH",
         credentials: "include",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: "shipped" }),
       });
 
       setSales((prev) =>
         prev.map((item) =>
-          item._id === orderId ? { ...item, status } : item
+          item._id === orderId ? { ...item, status: "shipped" } : item
         )
       );
 
-      toast.success(`Order marked as ${status}.`);
+      toast.success("Order marked as shipped.");
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update status."
@@ -107,7 +106,11 @@ export default function SellerSalesPage() {
   };
 
   const totalRevenue = sales
-    .filter((sale) => sale.status === "paid" || sale.status === "shipped" || sale.status === "delivered")
+    .filter(
+      (sale) =>
+        sale.paymentStatus === "paid" ||
+        ["confirmed", "paid", "shipped", "delivered"].includes(sale.status)
+    )
     .reduce((sum, sale) => sum + (sale.amount || 0), 0);
 
   return (
@@ -118,14 +121,12 @@ export default function SellerSalesPage() {
             My Sales
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Track buyer orders, payment status, and mark items as shipped or delivered.
+            Track buyer orders, payment status, and mark confirmed orders as shipped.
           </p>
         </div>
 
         <Card className="border-slate-200 bg-white px-4 py-2.5">
-          <p className="text-xs font-medium text-slate-500">
-            Total Revenue
-          </p>
+          <p className="text-xs font-medium text-slate-500">Total Revenue</p>
           <p className="text-lg font-bold text-teal-700">
             ৳{totalRevenue.toLocaleString("en-BD")}
           </p>
@@ -173,18 +174,24 @@ export default function SellerSalesPage() {
                   {sales.map((order) => {
                     const paymentStatus =
                       order.paymentStatus ||
-                      (order.status === "paid" ||
-                      order.status === "shipped" ||
-                      order.status === "delivered"
+                      (["confirmed", "paid", "shipped", "delivered"].includes(
+                        order.status
+                      )
                         ? "paid"
                         : "pending");
+
+                    const canShip =
+                      paymentStatus === "paid" &&
+                      (order.status === "confirmed" || order.status === "paid");
 
                     return (
                       <tr key={order._id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3 font-medium text-slate-950">
                           <div className="flex items-center gap-1.5">
                             <span>
-                              {order.listing?.title || "Marketplace Item"}
+                              {order.listing?.title ||
+                                order.listingTitle ||
+                                "Marketplace Item"}
                             </span>
                             {order.listing?._id && (
                               <Link
@@ -243,41 +250,20 @@ export default function SellerSalesPage() {
                         </td>
 
                         <td className="px-4 py-3 text-right">
-                          <div className="flex justify-end gap-1.5">
-                            {order.status === "paid" && (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={updatingId === order._id}
-                                onClick={() =>
-                                  handleStatusChange(order._id, "shipped")
-                                }
-                                className="border-blue-200 text-blue-700 hover:bg-blue-50"
-                              >
-                                <Truck className="mr-1 h-3.5 w-3.5" />
-                                Ship
-                              </Button>
-                            )}
-                            {(order.status === "paid" ||
-                              order.status === "shipped") && (
-                              <Button
-                                size="sm"
-                                disabled={updatingId === order._id}
-                                onClick={() =>
-                                  handleStatusChange(order._id, "delivered")
-                                }
-                                className="bg-teal-700 text-white hover:bg-teal-800"
-                              >
-                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                                Deliver
-                              </Button>
-                            )}
-                            {(order.status === "delivered" ||
-                              order.status === "cancelled" ||
-                              order.status === "pending") && (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
-                          </div>
+                          {canShip ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={updatingId === order._id}
+                              onClick={() => handleMarkShipped(order._id)}
+                              className="border-blue-200 text-blue-700 hover:bg-blue-50"
+                            >
+                              <Truck className="mr-1 h-3.5 w-3.5" />
+                              Mark as Shipped
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-slate-400">—</span>
+                          )}
                         </td>
                       </tr>
                     );
