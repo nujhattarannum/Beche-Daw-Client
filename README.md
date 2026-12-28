@@ -6,8 +6,8 @@ Community buy-and-sell marketplace for pre-owned goods built with **Next.js (App
 Provides a responsive marketplace and role-based dashboards (**User**, **Seller**, **Admin**) where community members can browse moderated listings, search/filter by MongoDB query parameters, pay via Stripe, track orders, leave reviews on delivered orders, and use **Bechedaw Assistant** for grounded product discovery.
 
 ## Live URL
-- Production Client: `https://your-client-domain.vercel.app`
-- Backend API: `https://your-api-domain.example.com`
+- Production Client: `https://beche-daw-client-nine.vercel.app`
+- Backend API: ` https://bechedaw-server-gold.vercel.app`
 
 ## Key Features
 - Public marketplace: Home (Hero, Featured Listings, How It Works, Popular Categories, Why Choose Bechedaw.com, Testimonials), Browse Listings, Listing Details, Category pages, About Us, Contact, 404, and Unauthorized Access pages.
@@ -21,12 +21,12 @@ Provides a responsive marketplace and role-based dashboards (**User**, **Seller*
 ## Test Credentials (Replace Before Final Submission)
 | Role | Email | Password | Notes |
 | --- | --- | --- | --- |
-| Admin | `admin@bechedaw.com` | `ChangeMe123!` | Full platform moderation & analytics |
-| Seller | `seller@bechedaw.com` | `ChangeMe123!` | `role: "seller"`, `sellerStatus: "approved"` |
-| User (Buyer) | `buyer@bechedaw.com` | `ChangeMe123!` | `role: "user"` |
+| Admin | `admin1@gmail.com` | `Abcdefghij` | Full platform moderation & analytics |
+| Seller | `seller1@gmail.com` | `Abcdefghij` | `role: "seller"`, `sellerStatus: "approved"` |
+| User (Buyer) | `buyer1@gmail.com` | `Abcdefghij` | `role: "user"` |
 
 ## Environment Variables (`.env.local`)
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_API_URL=https://bechedaw-server-gold.vercel.app
+NEXT_PUBLIC_APP_URL=https://beche-daw-client-nine.vercel.app
 BETTER_AUTH_SECRET=replace-with-strong-secret
